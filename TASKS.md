@@ -10,7 +10,7 @@
 # ============================================================================
 
 project: zaim-amazon-import      # ★必須。manager 側の id。変えない
-updated_at: 2026-10-29T12:37:00+09:00   # ★必須。タイムゾーン必須。この値が古いと manager が「未報告」として拾う
+updated_at: 2026-12-01T22:18:56+09:00   # ★必須。タイムゾーン必須。この値が古いと manager が「未報告」として拾う
 mode: issues_only                # ★必須。summary | issues_only | detail（下の「粒度の選び方」参照）
 health: green                    # ★必須。green | yellow | red
 phase: 実装と実機 Zaim への取込テストまで完了し、実データを月ごとに取り込む運用段階   # ★必須
@@ -27,6 +27,7 @@ manager_ack:
   - { id: m-20260922-04, effect: m-20261011-01 で反映済み }
   - { id: m-20261015-01, effect: zaim-amazon-import-001 の due を 2026-10-31 にした }
   - { id: m-20260922-01, effect: "基準に照らして health は green のまま（next_action は User が自分で実行でき、期限切れの open_tasks なし）" }
+  - { id: m-20261201-01, effect: zaim-amazon-import-002 の due を 2026-12-05 にした }
 
 # 未完のものだけ。完了したら消して recently_closed へ移す。
 # 🔴 20件以内。全部を載せない（I-15）。載せる基準は下の「何を載せるか」。
@@ -37,7 +38,7 @@ open_tasks:
     title: 公開中のアプリ画面・コード・docs にある家族2人の名前（内訳名・支払元名）を消すか決める
     status: ready
     priority: middle
-    due: 2026-11-30
+    due: 2026-12-05
     due_kind: soft
     owner: 自分
     blocked_by: null
