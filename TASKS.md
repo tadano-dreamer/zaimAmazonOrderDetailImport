@@ -10,11 +10,11 @@
 # ============================================================================
 
 project: zaim-amazon-import      # ★必須。manager 側の id。変えない
-updated_at: 2026-12-01T22:18:56+09:00   # ★必須。タイムゾーン必須。この値が古いと manager が「未報告」として拾う
+updated_at: 2026-12-05T14:09:27+09:00   # ★必須。タイムゾーン必須。この値が古いと manager が「未報告」として拾う
 mode: issues_only                # ★必須。summary | issues_only | detail（下の「粒度の選び方」参照）
 health: green                    # ★必須。green | yellow | red
 phase: 実装と実機 Zaim への取込テストまで完了し、実データを月ごとに取り込む運用段階   # ★必須
-next_action: 10月分を 11月に CSV にして Zaim に取り込む（9月分は取込済み・以降は月次）。公開中の家族の名前（zaim-amazon-import-002）は User の判断待ち   # ★必須。manager が「今日やること」に使う
+next_action: 実データを月ごとに CSV にして Zaim に取り込む（9月分は取込済み。10月分以降は取込の記録なし）   # ★必須。manager が「今日やること」に使う
 
 # manager からの依頼に対応したら、ここに積む（manager の state/outbox/zaim-amazon-import.md を参照）
 # 🔴 id だけ書いて effect を省かない。「見た」ではなく「やった」の証拠を書く（I-5）。
@@ -33,19 +33,7 @@ manager_ack:
 # 🔴 20件以内。全部を載せない（I-15）。載せる基準は下の「何を載せるか」。
 # 🔴 このリポジトリは public。タスク名や done_when に実データの値を書かない（CLAUDE.md の留意事項）。
 # 採番カウンタ: 使用済みの最大番号 002（次は 003）
-open_tasks:
-  - id: zaim-amazon-import-002
-    title: 公開中のアプリ画面・コード・docs にある家族2人の名前（内訳名・支払元名）を消すか決める
-    status: ready
-    priority: middle
-    due: 2026-12-05
-    due_kind: soft
-    owner: 自分
-    blocked_by: null
-    blocked_reason: null
-    waiting_for: null
-    done_when: 残すか消すかを決めた。消す場合は内訳名・支払元名の表示を変えて iPhone 実機で確認し、コミットした
-    ref: docs/PUBLIC_DATA_REVIEW.md §5（001 で持ち越した④。機能変更になるので 001 と分けた）
+open_tasks: []
 # 1件の書き方（載せるときはこの形。★は必須）:
 #   - id: zaim-amazon-import-001   # ★ <project>-NNN。採番はこのプロジェクトが持つ
 #     title: タスクの内容を1行で      # ★
@@ -62,7 +50,7 @@ open_tasks:
 
 # 直近7日ぶんだけ。「open_tasks から消えた＝完了」を manager に確実に伝えるため。
 recently_closed:
-  - { id: zaim-amazon-import-001, title: 公開中の README と docs にある実データ由来の値を消すか決める（現行版から消した）, closed_at: 2026-10-29 }
+  - { id: zaim-amazon-import-002, title: 公開中のアプリ画面・コード・docs にある家族2人の名前を消すか決める（残すと決めた・変更なし）, closed_at: 2026-12-05 }
 # 例:
 # recently_closed:
 #   - { id: zaim-amazon-import-000, title: 片付いた作業, closed_at: 2026-09-06 }
@@ -80,10 +68,10 @@ recently_closed:
 
 ### `open_tasks` に載せているもの・載せていないもの
 
-**載せている**: `zaim-amazon-import-002`（公開中の家族2人の名前を消すかの判断）。
+**載せている**: なし（2026-12-05 時点）。
 `001`（注文ID・商品名・カード下4桁）は 2026-10-29 に User が「現行版から消す」と決め、同日に置き換えて閉じた。
-名前は内訳名・支払元名の表示を変える機能変更になるため、001 から切り出した。期日は仮置き（soft）。
-**次に入るときは `docs/PUBLIC_DATA_REVIEW.md` §5 で説明してから判断をもらう。**
+`002`（家族2人の名前）は 2026-12-05 に User が「名前だけならよい」として**残す**と決め、変更なしで閉じた
+（経緯は `docs/PUBLIC_DATA_REVIEW.md` §6）。名字・住所など名前を超える情報は、これまでどおり足さない。
 
 **載せていない**: 台帳に残っている次の未完事項。いずれも期限なし・他を止めていないため
 `TASKS.md` には載せず、元の台帳に置いたままにしている。
