@@ -1227,7 +1227,7 @@ test('convert: subcategory を切り替えると3列目が変わる', () => {
 });
 
 // ------------------------------------------- 内訳と支払元の連動(2026-09-12 追加)
-// 内訳と支払元は1:1で決まる(ともかAmazon の買い物は ともEPOS 払い)。選ばせない。
+// 内訳ごとに既定の支払元がある(ともかAmazon の買い物は ともEPOS 払い)。
 const { sourceForSubcategory } = require('./core.js');
 
 test('sourceForSubcategory: 内訳に対応する支払元を返す(未知なら null)', () => {
@@ -1243,6 +1243,33 @@ test('SUBCATEGORY_CHOICES: 支払元は Zaim に実在する口座名(綴りを�
     SUBCATEGORY_CHOICES.map((c) => c.source),
     ['ゆうEPOS', 'ともEPOS']
   );
+});
+
+// 支払元は3択(2026-12-13 追加)。内訳に連動する2つに加えて PayPayカード を選べる。
+test('SOURCE_CHOICES: 支払元の選択肢は3つ・内訳に連動する支払元をすべて含む', () => {
+  const { SOURCE_CHOICES } = require('./core.js');
+  assert.deepEqual(
+    SOURCE_CHOICES.map((c) => c.value),
+    ['ゆうEPOS', 'ともEPOS', 'PayPayカード']
+  );
+  // 補足は画面用。値(CSV に入る口座名)には混ぜない
+  assert.equal(SOURCE_CHOICES[2].note, '個人アカウント用');
+  assert.ok(SOURCE_CHOICES.every((c) => !/[((]/.test(c.value)));
+  const values = new Set(SOURCE_CHOICES.map((c) => c.value));
+  assert.ok(SUBCATEGORY_CHOICES.every((c) => values.has(c.source)));
+});
+
+test('convert: 支払元に PayPayカード を選ぶと、内訳によらず6列目にそのまま入る', () => {
+  const { COL } = require('./core.js');
+  for (const choice of SUBCATEGORY_CHOICES) {
+    const { rows } = convert(FIXTURE_ORDERS, FIXTURE_REFUNDS, {
+      ...DEFAULTS,
+      subcategory: choice.value,
+      source: 'PayPayカード',
+    });
+    assert.ok(rows.length > 0);
+    assert.ok(rows.every((r) => r[COL.source] === 'PayPayカード'));
+  }
 });
 
 test('convert: source 未指定なら内訳に対応する支払元が入る', () => {

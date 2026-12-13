@@ -26,7 +26,7 @@
     subcategoryChoices: $('subcategory-choices'),
     category: $('opt-category'),
     store: $('opt-store'),
-    source: $('opt-source'),
+    sourceChoices: $('source-choices'),
     result: $('result-section'),
     sumCount: $('sum-count'),
     sumTotal: $('sum-total'),
@@ -606,7 +606,7 @@
       category: el.category.value.trim() || Core.DEFAULT_OPTIONS.category,
       subcategory: radio('subcategory', Core.SUBCATEGORY_CHOICES[0].value),
       store: el.store.value.trim(),
-      source: el.source.value.trim(),
+      source: radio('source', Core.SUBCATEGORY_CHOICES[0].source),
       aggregate: grouping !== 'detail',
       splitByItem: grouping === 'item',
       memo: radio('memo', Core.DEFAULT_OPTIONS.memo),
@@ -630,8 +630,7 @@
         input.value = choice.value;
         input.checked = i === 0;
         input.addEventListener('change', () => {
-          // 支払元は内訳から一意に決まる(ともかAmazon → ともEPOS)。選ばせずに追随させる。
-          el.source.value = choice.source;
+          followSubcategory(choice.source);
           render();
         });
         const span = document.createElement('span');
@@ -640,8 +639,49 @@
         return label;
       })
     );
-    // HTML 側の初期値と core の対応表がずれないよう、起動時も core から入れる
-    el.source.value = Core.SUBCATEGORY_CHOICES[0].source;
+  }
+
+  /**
+   * 内訳を変えたら、支払元を対応する口座へ動かす(ともかAmazon → ともEPOS)。
+   * ただし内訳に対応しない支払元(PayPayカード)を選んでいる間は動かさない。
+   * 手で選んだものを内訳の切り替えで黙って戻すと、気づかないまま別の口座で取り込んでしまう。
+   */
+  function followSubcategory(pairedSource) {
+    const paired = new Set(Core.SUBCATEGORY_CHOICES.map((c) => c.source));
+    const current = radio('source', null);
+    if (current !== null && !paired.has(current)) return;
+    for (const input of el.sourceChoices.querySelectorAll('input[name="source"]')) {
+      input.checked = input.value === pairedSource;
+    }
+  }
+
+  /**
+   * 支払元のラジオ。選択肢は core の SOURCE_CHOICES が唯一の定義点。
+   * 補足(note)は画面にだけ出し、CSV に入るのは value だけ。
+   */
+  function renderSourceChoices() {
+    const initial = Core.SUBCATEGORY_CHOICES[0].source;
+    el.sourceChoices.replaceChildren(
+      ...Core.SOURCE_CHOICES.map((choice) => {
+        const label = document.createElement('label');
+        label.className = 'radio-chip';
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'source';
+        input.value = choice.value;
+        input.checked = choice.value === initial;
+        input.addEventListener('change', render);
+        const span = document.createElement('span');
+        span.textContent = choice.value;
+        if (choice.note) {
+          const note = document.createElement('small');
+          note.textContent = choice.note;
+          span.append(note);
+        }
+        label.append(input, span);
+        return label;
+      })
+    );
   }
 
   /** 件数チップは「選択中の件数」。一部だけ外しているときだけ全体件数も出す。 */
@@ -1003,11 +1043,12 @@
 
   // 内訳のラジオは選択肢を core から作る(生成側で個別に配線している)
   renderSubcategoryChoices();
+  renderSourceChoices();
 
   // カードのチェックボックス・期間プルダウン・内訳ラジオは動的生成側で個別に配線して
   // いるため、ここでは固定のラジオ(計上日・まとめ方・メモ)だけをまとめて拾う。
   for (const input of document.querySelectorAll(
-    '#settings-section input[type="radio"]:not([name="subcategory"])'
+    '#settings-section input[type="radio"]:not([name="subcategory"]):not([name="source"])'
   )) {
     input.addEventListener('change', render);
   }
@@ -1028,7 +1069,7 @@
     input.addEventListener('change', () => onDateInputChange(input, true));
     input.addEventListener('input', () => onDateInputChange(input, false)); // WebKit で change が来ない対策
   }
-  for (const id of ['opt-category', 'opt-store', 'opt-source']) {
+  for (const id of ['opt-category', 'opt-store']) {
     $(id).addEventListener('input', render);
   }
 

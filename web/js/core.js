@@ -80,7 +80,7 @@
    * Zaim 側に増えるため、選択肢に閉じる(増やすときはここを直す)。
    *
    * - `tag`    … 出力ファイル名に入れる ASCII 表記(どちらへ取り込んだかを控えるため)
-   * - `source` … 対応する支払元。**内訳と支払元は1:1で決まる**ので選ばせない。
+   * - `source` … 内訳を選んだときに既定で入る支払元(画面では SOURCE_CHOICES から選び直せる)。
    *              名前は Zaim のエクスポート(2026-09-06)で実在を確認済み
    *              (ゆうEPOS 1,182件 / ともEPOS 948件)。**ここが1文字でも違うと
    *              Zaim 側に新しい口座が増える**ので、実在する綴りから変えないこと。
@@ -90,7 +90,20 @@
     { value: 'ともかAmazon', tag: 'tomoka', source: 'ともEPOS' },
   ];
 
-  /** 内訳に対応する支払元。選択肢にない内訳なら null。 */
+  /**
+   * 支払元の選択肢。内訳と同じく、自由入力だと打ち間違いがそのまま新しい口座として
+   * Zaim 側に増えるため、選択肢に閉じる(増やすときはここを直す)。
+   *
+   * - `value` … CSV の「支払元」列にそのまま入る値(Zaim の口座名と1文字も違えない)
+   * - `note`  … 画面にだけ出す補足。CSV には入らない
+   */
+  const SOURCE_CHOICES = [
+    { value: 'ゆうEPOS' },
+    { value: 'ともEPOS' },
+    { value: 'PayPayカード', note: '個人アカウント用' },
+  ];
+
+  /** 内訳に対応する(既定の)支払元。選択肢にない内訳なら null。 */
   function sourceForSubcategory(subcategory) {
     const hit = SUBCATEGORY_CHOICES.find((c) => c.value === subcategory);
     return hit ? hit.source : null;
@@ -529,7 +542,7 @@
    */
   function convert(orderRows, refundRows, options) {
     const opt = Object.assign({}, DEFAULT_OPTIONS, options || {});
-    // 支払元は内訳から決まる(ともかAmazon → ともEPOS)。明示指定があればそちらを優先し、
+    // 支払元の既定は内訳から決まる(ともかAmazon → ともEPOS)。明示指定があればそちらを優先し、
     // 空文字は「空欄にしたい」という指定として尊重する。
     if (opt.source == null) opt.source = sourceForSubcategory(opt.subcategory) || '';
     const cards = resolveCards(opt);
@@ -931,6 +944,7 @@
     ITEM_FIELD_MAX,
     MEMO_MODES,
     SUBCATEGORY_CHOICES,
+    SOURCE_CHOICES,
     parseAmount,
     formatDate,
     splitDateValues,

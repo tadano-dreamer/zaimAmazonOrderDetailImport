@@ -72,6 +72,16 @@
         </p>
       </fieldset>
 
+      <fieldset class="field" id="source-field">
+        <legend>支払元</legend>
+        <div class="radio-row" role="radiogroup" id="source-choices"></div>
+        <p class="hint">
+          Zaim の「支払元」に入る値です。内訳を選ぶと対応する EPOS に切り替わります。
+          <strong>PayPayカード</strong>(個人アカウント用)で払った分は、ここで選び直してください。
+          選んでいる間は、内訳を変えても PayPayカード のままです。
+        </p>
+      </fieldset>
+
       <details class="field" id="advanced-settings">
         <summary>詳細設定(通常は変更不要)</summary>
 
@@ -122,9 +132,7 @@
           <div class="fixed-grid">
             <label>カテゴリ<input type="text" id="opt-category" value="生活費"></label>
             <label>お店<input type="text" id="opt-store" value="Amazon"></label>
-            <label>支払元<input type="text" id="opt-source" value="ゆうEPOS"></label>
           </div>
-          <p class="hint">支払元は上で選んだ内訳に合わせて自動で入ります(手で直すこともできます)。</p>
         </fieldset>
       </details>
     </section>

@@ -260,10 +260,10 @@ async function runScenarios(browserName, page, errors, shotPrefix) {
     await page.check('input[name="date-source"][value="ship"]');
 
     // 固定値変更が CSV に反映される
-    await page.fill('#opt-source', 'テスト支払い元');
+    await page.fill('#opt-store', 'テストのお店');
     const csv2 = await captureCsvViaDownload(page);
-    check(csv2.includes('テスト支払い元'), '支払い元の変更がCSVに反映');
-    await page.fill('#opt-source', 'ゆうEPOS');
+    check(csv2.includes('テストのお店'), 'お店の変更がCSVに反映');
+    await page.fill('#opt-store', 'Amazon');
     await openAdvanced(page, false);
   } else {
     console.log('  [SKIP] 実ZIPなし');
@@ -622,14 +622,15 @@ async function runScenarios(browserName, page, errors, shotPrefix) {
     tomokaCsv.slice(1).every((l) => cells(l)[2] === 'ともかAmazon'),
     `内訳を切り替えると3列目が変わる → ${cells(tomokaCsv[1])[2]}`
   );
-  // 支払元(6列目)は内訳に連動する。選ばせずに追随させる
+  // 支払元(6列目)は3択。内訳を変えると、対応する EPOS へ追随する
+  const checkedSource = () => page.inputValue('input[name="source"]:checked');
   check(
     tomokaCsv.slice(1).every((l) => cells(l)[5] === 'ともEPOS'),
     `内訳に合わせて支払元も切り替わる → ${cells(tomokaCsv[1])[5]}`
   );
   check(
-    (await page.inputValue('#opt-source')) === 'ともEPOS',
-    `詳細設定の支払元欄も追随する → ${await page.inputValue('#opt-source')}`
+    (await checkedSource()) === 'ともEPOS',
+    `支払元の選択も追随する → ${await checkedSource()}`
   );
   check(
     tomokaCsv.length === yusukeCsv.length &&
@@ -638,8 +639,44 @@ async function runScenarios(browserName, page, errors, shotPrefix) {
   );
   await page.check('input[name="subcategory"][value="ゆうすけAmazon"]');
   check(
-    (await page.inputValue('#opt-source')) === 'ゆうEPOS',
-    `内訳を戻すと支払元も戻る → ${await page.inputValue('#opt-source')}`
+    (await checkedSource()) === 'ゆうEPOS',
+    `内訳を戻すと支払元も戻る → ${await checkedSource()}`
+  );
+
+  // 支払元は3択(ゆうEPOS / ともEPOS / PayPayカード)。PayPayカード は補足つきで出る
+  const sourceValues = await page.$$eval('input[name="source"]', (els) => els.map((e) => e.value));
+  check(
+    sourceValues.join(',') === 'ゆうEPOS,ともEPOS,PayPayカード',
+    `支払元の選択肢は3つ → ${sourceValues.join(' / ')}`
+  );
+  const paypayLabel = (await page.textContent('#source-choices label:has(input[value="PayPayカード"])')) || '';
+  check(paypayLabel.includes('個人アカウント用'), `PayPayカード に補足が出る → ${paypayLabel}`);
+  check((await page.$('#opt-source')) === null, '支払元の自由入力欄は無くなっている');
+
+  await page.check('input[name="source"][value="PayPayカード"]');
+  const paypayCsv = normalize(await captureCsvViaDownload(page));
+  check(
+    paypayCsv.slice(1).every((l) => cells(l)[5] === 'PayPayカード'),
+    `PayPayカード を選ぶと6列目にそのまま入る(補足は入らない) → ${cells(paypayCsv[1])[5]}`
+  );
+  check(
+    paypayCsv.slice(1).every((l) => cells(l)[2] === 'ゆうすけAmazon') &&
+      paypayCsv.length === yusukeCsv.length,
+    '支払元を変えても内訳・件数は変わらない'
+  );
+  // PayPayカード を選んでいる間は、内訳を変えても支払元は動かない
+  await page.check('input[name="subcategory"][value="ともかAmazon"]');
+  check(
+    (await checkedSource()) === 'PayPayカード',
+    `PayPayカード のとき内訳を変えても支払元はそのまま → ${await checkedSource()}`
+  );
+  await page.check('input[name="subcategory"][value="ゆうすけAmazon"]');
+  await page.check('input[name="source"][value="ともEPOS"]');
+  await page.check('input[name="subcategory"][value="ともかAmazon"]');
+  await page.check('input[name="subcategory"][value="ゆうすけAmazon"]');
+  check(
+    (await checkedSource()) === 'ゆうEPOS',
+    `EPOS を選んでいるときは内訳に追随する → ${await checkedSource()}`
   );
 
   // --- シナリオ L: 商品ごとに1行(1支払い=複数明細の代替)--------------------
